@@ -1,12 +1,7 @@
-import sys
-from pathlib import Path
 from typing import cast
 
 import pulumi  # type: ignore
 import pulumi_aws as aws  # type: ignore
-
-sys.path.append(str(Path(__file__).parent.parent))
-
 from pulumi_aws import ecs, get_caller_identity, iam
 from pulumi_aws.ecs.express_gateway_service import (
     ExpressGatewayService,
@@ -26,7 +21,6 @@ from resources.cloudfront_distribution import (
 from resources.cors_policy import CloudFrontCORSPolicy, CORSPolicyConfig
 from resources.dns import DNS, DNSConfig
 from resources.ecr_repository import ECRRepository, ECRRepositoryConfig
-from resources.github_actions_role import GitHubActionsRole
 from resources.util import (
     BehaviourOptions,
     CookieConfig,
@@ -80,15 +74,6 @@ image_identifier = ecr_repo.repository.repository_url.apply(
 )
 image_identifier.apply(lambda id: pulumi.info(f"Final image identifier: {id}"))
 name_prefix = tag_name()
-
-########################################################################
-# Create GitHub Actions role
-########################################################################
-
-# Create GitHub Actions role
-github_actions_role = GitHubActionsRole(
-    name="navigator-admin-frontend-github-actions",
-)
 
 # ########################################################################
 # # Create CloudFront policies & distribution
@@ -216,18 +201,6 @@ ecs_task_execution_role = iam.Role(
                 ],
                 actions=["sts:AssumeRole"],
             ),
-            iam.GetPolicyDocumentStatementArgs(
-                effect="Allow",
-                principals=[
-                    iam.GetPolicyDocumentStatementPrincipalArgs(
-                        type="AWS",
-                        identifiers=[
-                            f"arn:aws:iam::{account_id}:role/{github_actions_role.name}"
-                        ],
-                    )
-                ],
-                actions=["sts:AssumeRole"],
-            ),
         ]
     ).json,
     managed_policy_arns=[
@@ -248,18 +221,6 @@ ecs_infrastructure_role = iam.Role(
                     iam.GetPolicyDocumentStatementPrincipalArgs(
                         type="Service",
                         identifiers=["ecs.amazonaws.com"],
-                    )
-                ],
-                actions=["sts:AssumeRole"],
-            ),
-            iam.GetPolicyDocumentStatementArgs(
-                effect="Allow",
-                principals=[
-                    iam.GetPolicyDocumentStatementPrincipalArgs(
-                        type="AWS",
-                        identifiers=[
-                            f"arn:aws:iam::{account_id}:role/{github_actions_role.name}"
-                        ],
                     )
                 ],
                 actions=["sts:AssumeRole"],

@@ -40,12 +40,30 @@ jobs:
       - name: Run Tests
         run: yarn test
 
-  deploy-staging:
+  # Infra runs before each app deploy: Pulumi sets the service image to :latest, and
+  # the app deploy that follows puts the commit's image back.
+  infra-staging:
     needs: [code-quality, test]
+    uses: ./.github/workflows/pulumi.yml
+    with:
+      command: up
+      environment: staging
+    secrets: inherit
+
+  deploy-staging:
+    needs: [infra-staging]
     uses: ./.github/workflows/deploy-staging.yml
     secrets: inherit
 
-  deploy-production:
+  infra-production:
     needs: [deploy-staging]
+    uses: ./.github/workflows/pulumi.yml
+    with:
+      command: up
+      environment: production
+    secrets: inherit
+
+  deploy-production:
+    needs: [infra-production]
     uses: ./.github/workflows/deploy-production.yml
     secrets: inherit

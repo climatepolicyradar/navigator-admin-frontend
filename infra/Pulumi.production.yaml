@@ -1,11 +1,11 @@
 config:
   admin_frontend:api_version: v1
-  admin_frontend:apprunner_frontend_max_concurrency: "50"
-  admin_frontend:apprunner_frontend_max_instance_count: "10"
-  admin_frontend:apprunner_frontend_min_instance_count: "1"
+  admin_frontend:apprunner_frontend_max_concurrency: '50'
+  admin_frontend:apprunner_frontend_max_instance_count: '10'
+  admin_frontend:apprunner_frontend_min_instance_count: '1'
   admin_frontend:ecr_uri: [production-account-id].dkr.ecr.eu-west-1.amazonaws.com
   admin_frontend:hostname: https://admin.climatepolicyradar.org
-  admin_frontend:robots: "false"
+  admin_frontend:robots: 'false'
   admin_frontend:validation_account_id:
     secure: AAABAPS0NFTfk5+n5/Q8iP8mp8TZIzybQ8C0TTBFj68ufJLpaUnhvUW4I6M=
   admin_frontend:vite_api_url:

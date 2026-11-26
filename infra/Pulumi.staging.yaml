@@ -2,12 +2,12 @@ config:
   admin_frontend:vite_api_url:
     secure: AAABAJab4ioDJJByYj6O/2o/9tk25+cOci7VTmylzsULHxGq7OMDkFgHF+DVU6DwADP5sdLEqozLao4RXbC3oQEBhEr1KtK8jfPe+/+GRWc=
   admin_frontend:api_version: v1
-  admin_frontend:apprunner_frontend_max_concurrency: "50"
-  admin_frontend:apprunner_frontend_max_instance_count: "10"
-  admin_frontend:apprunner_frontend_min_instance_count: "1"
+  admin_frontend:apprunner_frontend_max_concurrency: '50'
+  admin_frontend:apprunner_frontend_max_instance_count: '10'
+  admin_frontend:apprunner_frontend_min_instance_count: '1'
   admin_frontend:ecr_uri: [staging-account-id].dkr.ecr.eu-west-1.amazonaws.com
   admin_frontend:hostname: https://admin.staging.climatepolicyradar.org
-  admin_frontend:robots: "false"
+  admin_frontend:robots: 'false'
   admin_frontend:validation_account_id:
     secure: AAABAML/NGllT3ud2OIF47uyzD7KUbHFnfNUui+U7A36zDLXmAZsFGK+EIc=
   aws:region: eu-west-1
