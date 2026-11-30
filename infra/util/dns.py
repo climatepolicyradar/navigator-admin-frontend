@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, cast
 import pulumi  # type: ignore
 import pulumi_aws as aws  # type: ignore
 
-from .util import tag_name
+from .common import tag_name
 
 
 @dataclass

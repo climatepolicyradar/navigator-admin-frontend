@@ -10,28 +10,25 @@ from pulumi_aws.ecs.express_gateway_service import (
     ExpressGatewayServicePrimaryContainerEnvironmentArgs,
     ExpressGatewayServiceScalingTargetArgs,
 )
-from util.naming import DEFAULT_TAGS
-
-from resources.cache_policy import CachePolicyConfig, CloudFrontCachePolicy
-from resources.cloudfront_distribution import (
+from util.cache_policy import CachePolicyConfig, CloudFrontCachePolicy
+from util.cloudfront_distribution import (
     CloudFrontDistribution,
     DistributionType,
     OriginConfig,
 )
-from resources.cors_policy import CloudFrontCORSPolicy, CORSPolicyConfig
-from resources.dns import DNS, DNSConfig
-from resources.ecr_repository import ECRRepository, ECRRepositoryConfig
-from resources.util import (
+from util.common import (
     BehaviourOptions,
     CookieConfig,
     HeaderConfig,
     QueryStringConfig,
     tag_name,
-    validate_aws_account,
     validate_stack_and_branch,
 )
+from util.cors_policy import CloudFrontCORSPolicy, CORSPolicyConfig
+from util.dns import DNS, DNSConfig
+from util.ecr_repository import ECRRepository, ECRRepositoryConfig
+from util.naming import DEFAULT_TAGS
 
-validate_aws_account()
 validate_stack_and_branch()
 
 stack = pulumi.get_stack()

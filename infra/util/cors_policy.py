@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 import pulumi  # type: ignore
 import pulumi_aws as aws  # type: ignore
 
-from resources.util import (
+from util.common import (
     CookieConfig,
     HeaderConfig,
     QueryStringConfig,

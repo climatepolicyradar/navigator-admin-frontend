@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional, cast
 import pulumi  # type: ignore
 import pulumi_aws as aws  # type: ignore
 
-from resources.util import tag_name
+from util.common import tag_name
 
 
 class DistributionType(Enum):

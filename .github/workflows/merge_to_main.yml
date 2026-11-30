@@ -46,58 +46,113 @@ jobs:
       infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@v7
+
       - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
             infra:
               - 'infra/**'
-              - '.github/workflows/pulumi.yml'
 
   # Pulumi only runs when infra/ changed; otherwise the app deploys go ahead without it.
   # When it runs, it runs before each app deploy: Pulumi sets the service image to
   # :latest, and the app deploy that follows puts the commit's image back.
-  infra-staging:
+  pulumi-up-staging:
     needs: [infra-changes, code-quality, test]
     if: |
       !cancelled()
       && needs.infra-changes.outputs.infra == 'true'
       && needs.code-quality.result == 'success'
       && needs.test.result == 'success'
-    uses: ./.github/workflows/pulumi.yml
-    with:
-      command: up
-      environment: staging
-    secrets: inherit
+    runs-on: ubuntu-latest
+    # The CI role only trusts jobs running in the matching GitHub environment.
+    environment: staging
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure AWS credentials (staging)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/ci-admin_frontend-staging
+          role-session-name: navigator-admin-frontend-pulumi-up
+          mask-aws-account-id: true
+          aws-region: eu-west-1
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install pulumi
+        uses: pulumi/actions@v7
+
+      - name: Install dependencies
+        working-directory: infra
+        run: uv sync --locked
+
+      - name: Pulumi up (staging)
+        working-directory: infra
+        run: uv run pulumi up --yes --stack climatepolicyradar/admin_frontend/staging --suppress-outputs
+        env:
+          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
 
   deploy-staging:
-    needs: [infra-changes, code-quality, test, infra-staging]
+    needs: [infra-changes, code-quality, test, pulumi-up-staging]
     if: |
       !cancelled()
       && needs.infra-changes.result == 'success'
       && needs.code-quality.result == 'success'
       && needs.test.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.infra-staging.result)
+      && contains(fromJSON('["success", "skipped"]'), needs.pulumi-up-staging.result)
     uses: ./.github/workflows/deploy-staging.yml
     secrets: inherit
 
-  infra-production:
+  pulumi-up-production:
     needs: [infra-changes, deploy-staging]
     if: |
       !cancelled()
       && needs.infra-changes.outputs.infra == 'true'
       && needs.deploy-staging.result == 'success'
-    uses: ./.github/workflows/pulumi.yml
-    with:
-      command: up
-      environment: production
-    secrets: inherit
+    runs-on: ubuntu-latest
+    # The CI role only trusts jobs running in the matching GitHub environment.
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      # Read by validate_stack_and_branch.
+      DEPLOY_TO_PROD_STACK_ALLOWED: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure AWS credentials (production)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/ci-admin_frontend-production
+          role-session-name: navigator-admin-frontend-pulumi-up
+          mask-aws-account-id: true
+          aws-region: eu-west-1
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install pulumi
+        uses: pulumi/actions@v7
+
+      - name: Install dependencies
+        working-directory: infra
+        run: uv sync --locked
+
+      - name: Pulumi up (production)
+        working-directory: infra
+        run: uv run pulumi up --yes --stack climatepolicyradar/admin_frontend/production --suppress-outputs
+        env:
+          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
 
   deploy-production:
-    needs: [deploy-staging, infra-production]
+    needs: [deploy-staging, pulumi-up-production]
     if: |
       !cancelled()
       && needs.deploy-staging.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.infra-production.result)
+      && contains(fromJSON('["success", "skipped"]'), needs.pulumi-up-production.result)
     uses: ./.github/workflows/deploy-production.yml
     secrets: inherit
