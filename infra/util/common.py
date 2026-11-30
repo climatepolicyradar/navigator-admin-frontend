@@ -104,7 +104,8 @@ def validate_stack_and_branch() -> None:
                 f"Set the environment variable 'DEPLOY_TO_PROD_STACK_ALLOWED' to 'True' in the pulumi command to allow "
                 f"it.\n\n "
             )
-        if branch != deployment_branch:
+        # A preview changes nothing, so pull requests can preview production.
+        if branch != deployment_branch and not pulumi.runtime.is_dry_run():
             raise RuntimeError(
                 f"The stack '{stack}' is only deployable from the '{deployment_branch}' branch.\n\n"
             )
