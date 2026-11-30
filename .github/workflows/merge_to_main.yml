@@ -40,10 +40,30 @@ jobs:
       - name: Run Tests
         run: yarn test
 
-  # Infra runs before each app deploy: Pulumi sets the service image to :latest, and
-  # the app deploy that follows puts the commit's image back.
+  infra-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            infra:
+              - 'infra/**'
+              - '.github/workflows/pulumi.yml'
+
+  # Pulumi only runs when infra/ changed; otherwise the app deploys go ahead without it.
+  # When it runs, it runs before each app deploy: Pulumi sets the service image to
+  # :latest, and the app deploy that follows puts the commit's image back.
   infra-staging:
-    needs: [code-quality, test]
+    needs: [infra-changes, code-quality, test]
+    if: |
+      !cancelled()
+      && needs.infra-changes.outputs.infra == 'true'
+      && needs.code-quality.result == 'success'
+      && needs.test.result == 'success'
     uses: ./.github/workflows/pulumi.yml
     with:
       command: up
@@ -51,12 +71,22 @@ jobs:
     secrets: inherit
 
   deploy-staging:
-    needs: [infra-staging]
+    needs: [infra-changes, code-quality, test, infra-staging]
+    if: |
+      !cancelled()
+      && needs.infra-changes.result == 'success'
+      && needs.code-quality.result == 'success'
+      && needs.test.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.infra-staging.result)
     uses: ./.github/workflows/deploy-staging.yml
     secrets: inherit
 
   infra-production:
-    needs: [deploy-staging]
+    needs: [infra-changes, deploy-staging]
+    if: |
+      !cancelled()
+      && needs.infra-changes.outputs.infra == 'true'
+      && needs.deploy-staging.result == 'success'
     uses: ./.github/workflows/pulumi.yml
     with:
       command: up
@@ -64,6 +94,10 @@ jobs:
     secrets: inherit
 
   deploy-production:
-    needs: [infra-production]
+    needs: [deploy-staging, infra-production]
+    if: |
+      !cancelled()
+      && needs.deploy-staging.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.infra-production.result)
     uses: ./.github/workflows/deploy-production.yml
     secrets: inherit
