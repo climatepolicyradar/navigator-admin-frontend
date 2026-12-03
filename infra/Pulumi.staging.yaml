@@ -11,10 +11,11 @@ config:
   # here from the cpr account's distribution (FUS-1024). See __main__.py.
   admin_frontend:legacy_certificate_names:
     - '*.dev.climatepolicyradar.org'
-  # The wildcard first, so this distribution answers for admin.dev once the cpr
-  # distribution lets go of it; then the exact name.
+  # The name moved here with a wildcard move, so the certificate is still the
+  # *.dev wildcard. It covers the exact name, and replacing it would mean
+  # unprotecting it.
   admin_frontend:legacy_aliases:
-    - '*.dev.climatepolicyradar.org'
+    - admin.dev.climatepolicyradar.org
   aws:region: eu-west-1
   admin_frontend:vite_geographies_api_url:
     secure: AAABAIsdMEPFWdDcM+/xATb0h64AsuykJ9CXPlpekUIRqSKgjB8a6G85wGFCJjqF2ET6aQ3pjhBim9u2vTYwnX0u/lgS5OR/IbI=
