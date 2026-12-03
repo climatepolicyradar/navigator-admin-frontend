@@ -146,9 +146,9 @@ dns = DNS(
     config=dns_config,
 )
 
-# Names the cpr account's staging admin distribution served before
-# admin.<env> existed, moving to this distribution (FUS-1024). Production
-# sets neither key.
+# Names the cpr account's admin distributions served, moving to this
+# distribution: admin.dev for staging (FUS-1024) and admin.climatepolicyradar.org
+# for production (FUS-1028).
 # legacy_certificate_names: extra names for a certificate the distribution
 # switches to once legacy_aliases is set. The DNS helper's certificate can't
 # take them: its validation records go in this account's zone, and changing
