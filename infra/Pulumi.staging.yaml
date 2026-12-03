@@ -7,6 +7,10 @@ config:
   admin_frontend:apprunner_frontend_min_instance_count: '1'
   admin_frontend:hostname: https://admin.staging.climatepolicyradar.org
   admin_frontend:robots: 'false'
+  # admin.dev.climatepolicyradar.org, the staging admin app's old name, moves
+  # here from the cpr account's distribution (FUS-1024). See __main__.py.
+  admin_frontend:legacy_certificate_names:
+    - '*.dev.climatepolicyradar.org'
   aws:region: eu-west-1
   admin_frontend:vite_geographies_api_url:
     secure: AAABAIsdMEPFWdDcM+/xATb0h64AsuykJ9CXPlpekUIRqSKgjB8a6G85wGFCJjqF2ET6aQ3pjhBim9u2vTYwnX0u/lgS5OR/IbI=

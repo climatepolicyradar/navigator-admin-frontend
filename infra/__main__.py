@@ -146,6 +146,67 @@ dns = DNS(
     config=dns_config,
 )
 
+# Names the cpr account's staging admin distribution served before
+# admin.<env> existed, moving to this distribution (FUS-1024). Production
+# sets neither key.
+# legacy_certificate_names: extra names for a certificate the distribution
+# switches to once legacy_aliases is set. The DNS helper's certificate can't
+# take them: its validation records go in this account's zone, and changing
+# its names would replace a protected resource. Their validation records are
+# added by hand to the zone that holds them.
+# legacy_aliases: extra aliases. Moving a name from another account without
+# downtime starts with a wildcard, then the exact name. See the cutover steps
+# in navigator-frontend infra/cdn/README.md.
+legacy_certificate_names = config.get_object("legacy_certificate_names") or []
+legacy_aliases = config.get_object("legacy_aliases") or []
+if legacy_aliases and not legacy_certificate_names:
+    raise ValueError("legacy_aliases needs legacy_certificate_names to cover them")
+
+distribution_certificate = dns.certificate
+if legacy_certificate_names:
+    # Explicit providers do not inherit the stack's aws:defaultTags.
+    us_east_1 = aws.Provider(
+        "legacy-names-us-east-1",
+        region="us-east-1",
+        default_tags=aws.ProviderDefaultTagsArgs(
+            tags=(pulumi.Config("aws").get_object("defaultTags") or {}).get("tags"),
+        ),
+    )
+    legacy_names_certificate = aws.acm.Certificate(
+        "admin-legacy-names-cert",
+        domain_name=apex_domain,
+        subject_alternative_names=[www_domain, *legacy_certificate_names],
+        validation_method="DNS",
+        opts=pulumi.ResourceOptions(provider=us_east_1, protect=True),
+    )
+    # Fails fast if a record is missing, rather than after the default 75
+    # minutes. The distribution only switches to this certificate once
+    # legacy_aliases is set, in a later deploy, so it's issued by then.
+    aws.acm.CertificateValidation(
+        "admin-legacy-names-cert-validation",
+        certificate_arn=legacy_names_certificate.arn,
+        opts=pulumi.ResourceOptions(
+            provider=us_east_1,
+            protect=True,
+            custom_timeouts=pulumi.CustomTimeouts(create="20m"),
+        ),
+    )
+    pulumi.export(
+        "legacy_names_certificate_validation_records",
+        legacy_names_certificate.domain_validation_options.apply(
+            lambda options: [
+                {
+                    "name": option.resource_record_name,
+                    "type": option.resource_record_type,
+                    "value": option.resource_record_value,
+                }
+                for option in options
+            ]
+        ),
+    )
+    if legacy_aliases:
+        distribution_certificate = legacy_names_certificate
+
 
 ########################################################################
 # ECS Express Mode
@@ -408,10 +469,10 @@ cf = CloudFrontDistribution(
     "AdminFrontendDistribution",
     DistributionType.FRONTEND,
     description="Admin Service",
-    aliases=[apex_domain, www_domain],
+    aliases=[apex_domain, www_domain, *legacy_aliases],
     origins=origins,
     cache_policy_id=cast(str, cache_policy.policy.id),
-    acm_certificate=dns.certificate,
+    acm_certificate=distribution_certificate,
     origin_request_policy_id=cast(str, cors_policy.policy.id),
     ordered_cache_behaviors=ordered_cache_behaviors,
     tags={"Environment": env},
