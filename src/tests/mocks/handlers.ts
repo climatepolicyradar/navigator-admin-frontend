@@ -4,7 +4,7 @@ import { eventHandlers } from './api/eventHandlers'
 import { documentHandlers } from './api/documentHandlers'
 import { configHandlers } from './api/configHandlers'
 import { organisationHandlers } from './api/organisationHandlers'
-import { geographiesHandlers } from './api/geographiesHandlers'
+import { subdivisionHandlers } from './api/subdivisionHandlers'
 import { userHandlers } from './api/userHandlers'
 import { corpusHandlers } from './api/corpusHandlers'
 import { summaryHandlers } from './api/summaryHandlers'
@@ -16,7 +16,7 @@ export const handlers = [
   ...eventHandlers,
   ...documentHandlers,
   ...organisationHandlers,
-  ...geographiesHandlers,
+  ...subdivisionHandlers,
   ...userHandlers,
   ...corpusHandlers,
   ...summaryHandlers,
