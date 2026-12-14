@@ -1,17 +1,13 @@
-import axios, { AxiosError } from 'axios'
+import { AxiosError } from 'axios'
 
+import API from '@/api'
 import { ISubdivision, IError } from '@/interfaces'
-
-const geographiesApi = axios.create({
-  baseURL: import.meta.env.VITE_GEOGRAPHIES_API_URL as string,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+import { setToken } from '@/api/Auth'
 
 export async function getSubdivisions() {
-  const response = await geographiesApi
-    .get<ISubdivision[]>('/geographies/subdivisions')
+  setToken(API)
+
+  const response = await API.get<ISubdivision[]>('/v1/subdivisions')
     .then((response) => {
       return response.data
     })
